@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}الترندات — عيادة {{ clinic }}{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2>🔥 ترندات اليوم في العراق</h2>
+      <p class="muted text-sm mt-1">الترندات اللي تم رصدها خلال آخر ٢٤ ساعة — اضغط "ولّد" لأي ترند مناسب</p>
+    </div>
+  </div>
+
+  {% if trends %}
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>الترند</th>
+            <th>النوع</th>
+            <th>الحجم</th>
+            <th>الصلة</th>
+            <th>الإجراء</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in trends %}
+          <tr>
+            <td style="font-weight:600;">{{ t.trend_topic }}</td>
+            <td><span class="pill">{{ t.trend_type or "—" }}</span></td>
+            <td class="muted text-sm">{{ t.trend_volume or "—" }}</td>
+            <td>
+              {% if t.relevant %}
+                <span class="pill" style="background:rgba(22,163,74,.1);color:var(--success);">✓ مرتبط</span>
+              {% else %}
+                <span class="pill" style="background:rgba(107,102,130,.1);color:var(--muted);">— غير مرتبط</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if not t.content_created %}
+                <button class="btn btn-sm" onclick="generateFromTrend('{{ t.trend_topic|e }}')">✨ ولّد</button>
+              {% else %}
+                <span class="muted text-sm">تم التوليد ✅</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty">
+      <div class="icon">📡</div>
+      <h3>ما في ترندات متاحة حالياً</h3>
+      <p class="muted mt-1">النظام يتحقق من الترندات كل ساعة — أو استخدم التوليد اليدوي بالأسفل</p>
+    </div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>🔍 ولّد من ترند يدوياً</h2>
+  <p class="muted text-sm mt-1 mb-2">اكتب موضوع الترند وخلّي النظام يولّد محتوى مناسب.</p>
+  <div class="field">
+    <input type="text" id="manual-trend" placeholder="مثال: الفيضانات في بغداد، مباراة العراق، ..." />
+  </div>
+  <button class="btn" onclick="generateFromManualTrend()">✨ ولّد محتوى</button>
+</div>
+
+<script>
+async function generateFromTrend(topic){
+  showLoading('يولّد محتوى للترند: ' + topic);
+  try {
+    const r = await fetch('/dashboard/generate/trend', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({trend: topic})
+    });
+    if (!r.ok) {
+      const err = await r.json().catch(() => ({}));
+      throw new Error(err.detail || 'فشل التوليد');
+    }
+    toast('تم توليد محتوى للترند! 🎉', 'success');
+    setTimeout(() => location.reload(), 1200);
+  } catch(e){
+    toast(e.message || 'فشل التوليد', 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+function generateFromManualTrend(){
+  const topic = document.getElementById('manual-trend').value.trim();
+  if (!topic) { toast('اكتب الترند أولاً', 'error'); return; }
+  generateFromTrend(topic);
+}
+</script>
+{% endblock %}

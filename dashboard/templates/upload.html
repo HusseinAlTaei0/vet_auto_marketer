@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}رفع يدوي — عيادة {{ clinic }}{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2>📤 رفع محتوى يدوي</h2>
+      <p class="muted text-sm mt-1">ارفع صورة أو فيديو من عندك وخلّي النظام يكتبلك كابشن احترافي</p>
+    </div>
+  </div>
+
+  <form method="POST" action="/dashboard/upload" enctype="multipart/form-data" id="uploadForm">
+
+    <div class="field">
+      <label>الملف</label>
+      <div id="dropzone"
+           onclick="document.getElementById('fileInput').click()"
+           ondragover="event.preventDefault();this.classList.add('drag');"
+           ondragleave="this.classList.remove('drag');"
+           ondrop="handleDrop(event)"
+           style="border:2px dashed var(--border);border-radius:14px;padding:32px;text-align:center;cursor:pointer;transition:all .2s;background:var(--cream);">
+        <div id="dropzoneContent">
+          <div style="font-size:3rem;margin-bottom:8px;">📁</div>
+          <div style="font-weight:700;">اسحب الملف هنا أو اضغط للاختيار</div>
+          <div class="muted text-sm mt-1">JPG / PNG / MP4 — حتى 100 ميجا</div>
+        </div>
+        <div id="dropzonePreview" style="display:none;">
+          <img id="previewImg" src="" style="max-height:200px;max-width:100%;border-radius:10px;object-fit:contain;" />
+          <div class="mt-2"><span id="fileName" class="muted text-sm"></span></div>
+        </div>
+      </div>
+      <input type="file" id="fileInput" name="file" accept="image/*,video/*" style="display:none;" required
+             onchange="handleFileSelect(this.files[0])" />
+    </div>
+
+    <div class="field">
+      <label>نوع المحتوى</label>
+      <select name="kind" required>
+        <option value="post">📸 بوست</option>
+        <option value="story">📱 ستوري</option>
+        <option value="reel">🎬 ريلز</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>الكابشن (اختياري)</label>
+      <textarea name="caption" rows="4" placeholder="اترك فارغاً واختر 'ولّد بالذكاء الاصطناعي' أو اكتب الكابشن هنا..."></textarea>
+      <div class="hint">إذا ما كتبت شيء، راح نكتبلك كابشن تلقائياً بالهوية العراقية.</div>
+    </div>
+
+    <div class="field">
+      <label class="checkbox">
+        <input type="checkbox" name="generate_caption" value="true" checked />
+        <span>ولّد كابشن تلقائي بالذكاء الاصطناعي (مُستحسن)</span>
+      </label>
+    </div>
+
+    <button type="submit" class="btn btn-block" id="submitBtn">⬆️ ارفع وأضف للقائمة</button>
+  </form>
+</div>
+
+<script>
+const dz = document.getElementById('dropzone');
+function handleFileSelect(file){
+  if (!file) return;
+  const name = document.getElementById('fileName');
+  const img  = document.getElementById('previewImg');
+  name.textContent = file.name + ' · ' + (file.size/1024/1024).toFixed(2) + ' MB';
+  if (file.type.startsWith('image/')) {
+    const reader = new FileReader();
+    reader.onload = e => { img.src = e.target.result; img.style.display = 'block'; };
+    reader.readAsDataURL(file);
+  } else {
+    img.style.display = 'none';
+  }
+  document.getElementById('dropzoneContent').style.display = 'none';
+  document.getElementById('dropzonePreview').style.display = 'block';
+}
+function handleDrop(e){
+  e.preventDefault();
+  dz.classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (file) {
+    document.getElementById('fileInput').files = e.dataTransfer.files;
+    handleFileSelect(file);
+  }
+}
+
+const style = document.createElement('style');
+style.textContent = '#dropzone.drag{border-color:var(--purple-500);background:rgba(123,47,190,.06);}';
+document.head.appendChild(style);
+
+document.getElementById('uploadForm').addEventListener('submit', () => {
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ جاري الرفع...';
+  showLoading('جاري رفع الملف وتوليد الكابشن...');
+});
+</script>
+{% endblock %}
